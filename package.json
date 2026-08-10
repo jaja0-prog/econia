@@ -3,17 +3,36 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "preview": "wrangler pages dev",
-    "deploy": "npm run build && wrangler pages deploy",
-    "cf-typegen": "wrangler types --env-interface CloudflareBindings"
+    "build": "npm run build:client && npm run build:worker",
+    "build:client": "vite build --config vite.client.config.ts",
+    "build:worker": "vite build",
+    "preview": "wrangler pages dev dist",
+    "dev:sandbox": "wrangler pages dev dist --d1=ecomai-production --local --ip 0.0.0.0 --port 3000",
+    "deploy": "npm run build && wrangler pages deploy dist",
+    "cf-typegen": "wrangler types --env-interface CloudflareBindings",
+    "db:migrate:local": "wrangler d1 migrations apply ecomai-production --local",
+    "db:migrate:prod": "wrangler d1 migrations apply ecomai-production",
+    "db:console:local": "wrangler d1 execute ecomai-production --local"
   },
   "dependencies": {
-    "hono": "^4.12.33"
+    "@tanstack/react-query": "^5.101.4",
+    "clsx": "^2.1.1",
+    "hono": "^4.12.33",
+    "lucide-react": "^1.31.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-router-dom": "^7.18.2",
+    "recharts": "^3.10.1",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20260810.1",
     "@hono/vite-build": "^1.11.1",
     "@hono/vite-dev-server": "^0.26.1",
+    "@types/node": "^26.2.0",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "@vitejs/plugin-react": "^6.0.5",
     "vite": "^8.1.4",
     "wrangler": "^4.110.0"
   }
