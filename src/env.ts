@@ -4,6 +4,9 @@
 
 export interface Env {
   DB: D1Database
+  // Binding automático do Cloudflare Pages para servir os arquivos estáticos
+  // gerados em dist/ (Advanced Mode com _worker.js). Não requer configuração manual.
+  ASSETS: Fetcher
   // Secrets / variáveis de ambiente (definidas via .dev.vars localmente ou
   // `wrangler secret put` em produção)
   JWT_SECRET?: string

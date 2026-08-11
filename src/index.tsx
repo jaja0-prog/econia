@@ -1,5 +1,4 @@
 import { Hono } from 'hono'
-import { serveStatic } from 'hono/cloudflare-workers'
 import { cors } from 'hono/cors'
 import type { Env, Variables } from './env'
 
@@ -39,11 +38,19 @@ app.route('/api/settings', settingsRoutes)
 app.get('/api/health', (c) => c.json({ ok: true, data: { status: 'up' } }))
 
 // -------------------- Static SPA --------------------
-app.use('/static/*', serveStatic({ root: './' }))
-app.use('/assets/*', serveStatic({ root: './' }))
-app.use('/favicon.svg', serveStatic({ root: './' }))
-
-// Fallback: qualquer rota não-API serve o index.html da SPA React (client-side routing)
-app.get('*', serveStatic({ path: './index.html' }))
+// Cloudflare Pages (Advanced Mode com _worker.js) expõe automaticamente o
+// binding `env.ASSETS` para servir os arquivos gerados em dist/. Para
+// qualquer rota que não seja /api/*, delegamos ao ASSETS; se o asset não
+// existir (ex: rota client-side como /app/settings), servimos o index.html
+// para o React Router assumir o roteamento no navegador (SPA fallback).
+app.get('*', async (c) => {
+  const assetResponse = await c.env.ASSETS.fetch(c.req.raw)
+  if (assetResponse.status !== 404) {
+    return assetResponse
+  }
+  const url = new URL(c.req.url)
+  const indexUrl = new URL('/index.html', url.origin)
+  return c.env.ASSETS.fetch(new Request(indexUrl.toString(), c.req.raw))
+})
 
 export default app
