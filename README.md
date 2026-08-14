@@ -112,7 +112,16 @@ Os endpoints que dependem do provedor de IA (`POST /api/ai/title`, `/api/ai/desc
 - **Status produção**: ❌ Ainda não implantado — implantação será feita somente após validar os fluxos de IA (pendente de renovação do token).
 - **Stack**: Hono + TypeScript + React 19 + React Router v7 + Tailwind CSS (CDN) + Cloudflare D1.
 - **Repositório Git**: versionado localmente (branch `main`), com backup automático via Genspark SB-Git.
-- **Última atualização**: 2026-08-12.
+- **Última atualização**: 2026-08-14.
+
+## QA desta rodada (2026-08-14)
+
+- ✅ 11 endpoints não-IA re-testados com nova conta (signup → onboarding → competitors → auth/me): todos OK.
+- ✅ `tsc --noEmit` executado em todo o projeto: **0 erros** após correções.
+- 🐛 **Bug corrigido**: em `competitors.ts`, o `id` do banco de dados era sobrescrito pelo `id` mock do produto (`{ id, ...product, ...scores }` → `{ ...product, ...scores, id }`), o que quebraria a referência ao registro no histórico.
+- 🐛 **2 erros de tipagem corrigidos**: `z.record(z.unknown())` (assinatura de 1 argumento, incompatível com Zod v4 instalado) → `z.record(z.string(), z.unknown())`; `Context` do middleware `requireAuth` sem o generic `Variables`, causando erro de tipo em todo `c.set(...)`.
+- ℹ️ 2 avisos de tipo em `jwt.ts`/`password.ts` (incompatibilidade `Uint8Array`/`BufferSource` do `lib.dom.d.ts`) resolvidos com cast explícito — não afetavam runtime (build usa esbuild, sem checagem de tipos), mas foram limpos por rigor.
+- ❌ Token da proxy de LLM re-testado diretamente (bypass total da app): ainda `{"detail":"Invalid or expired token"}` — segue exigindo renovação manual via aba "API Keys" → "Inject".
 
 ## Próximos passos recomendados
 
