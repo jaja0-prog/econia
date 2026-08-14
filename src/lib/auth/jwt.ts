@@ -64,7 +64,7 @@ export async function verifyJwt(token: string, secret: string): Promise<JwtPaylo
   try {
     const key = await getKey(secret)
     const signature = fromBase64Url(signatureB64)
-    const valid = await crypto.subtle.verify('HMAC', key, signature, new TextEncoder().encode(data))
+    const valid = await crypto.subtle.verify('HMAC', key, signature as BufferSource, new TextEncoder().encode(data))
     if (!valid) return null
 
     const payload: JwtPayload = JSON.parse(new TextDecoder().decode(fromBase64Url(payloadB64)))

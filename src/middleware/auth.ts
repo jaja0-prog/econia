@@ -2,7 +2,7 @@ import type { Context, Next } from 'hono'
 import { getCookie } from 'hono/cookie'
 import { verifyJwt } from '../lib/auth/jwt'
 import { getUserById } from '../lib/db/users'
-import type { Env } from '../env'
+import type { Env, Variables } from '../env'
 
 export const AUTH_COOKIE_NAME = 'ecomai_session'
 
@@ -10,7 +10,7 @@ export const AUTH_COOKIE_NAME = 'ecomai_session'
  * Middleware que exige autenticação. Popula c.set('userId', ...) e
  * c.set('userPlan', ...) para uso nas rotas.
  */
-export async function requireAuth(c: Context<{ Bindings: Env }>, next: Next) {
+export async function requireAuth(c: Context<{ Bindings: Env; Variables: Variables }>, next: Next) {
   const token = getCookie(c, AUTH_COOKIE_NAME)
   if (!token) {
     return c.json({ ok: false, error: 'Não autenticado.' }, 401)

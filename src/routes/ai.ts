@@ -232,8 +232,8 @@ const assistantSchema = z.object({
   context: z
     .object({
       activeProject: z.object({ name: z.string(), marketplace: z.string() }).nullable().optional(),
-      recentProduct: z.record(z.unknown()).nullable().optional(),
-      recentAnalysis: z.record(z.unknown()).nullable().optional(),
+      recentProduct: z.record(z.string(), z.unknown()).nullable().optional(),
+      recentAnalysis: z.record(z.string(), z.unknown()).nullable().optional(),
     })
     .optional(),
 })

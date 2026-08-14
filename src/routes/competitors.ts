@@ -81,7 +81,7 @@ competitors.get('/search', async (c) => {
         )
         .run()
 
-      analyzed.push({ id, ...product, ...scores })
+      analyzed.push({ ...product, ...scores, id })
     }
 
     await logActivity(c.env.DB, { userId, action: 'competitors.search', endpoint: '/api/competitors/search' })
