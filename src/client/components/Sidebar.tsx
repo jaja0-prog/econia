@@ -10,6 +10,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', path: '/app', icon: 'fa-gauge-high' },
+  { label: 'Projetos', path: '/app/projects', icon: 'fa-folder' },
   {
     label: 'Criar anúncio',
     icon: 'fa-wand-magic-sparkles',

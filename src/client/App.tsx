@@ -13,6 +13,7 @@ import ForgotPasswordPage from './pages/auth/ForgotPasswordPage'
 import OnboardingPage from './pages/OnboardingPage'
 
 import DashboardPage from './pages/DashboardPage'
+import ProjectsPage from './pages/ProjectsPage'
 import TitleGeneratorPage from './pages/tools/TitleGeneratorPage'
 import DescriptionGeneratorPage from './pages/tools/DescriptionGeneratorPage'
 import ListingOptimizerPage from './pages/tools/ListingOptimizerPage'
@@ -52,6 +53,7 @@ export default function App() {
                 }
               >
                 <Route index element={<DashboardPage />} />
+                <Route path="projects" element={<ProjectsPage />} />
                 <Route path="tools/title-generator" element={<TitleGeneratorPage />} />
                 <Route path="tools/description-generator" element={<DescriptionGeneratorPage />} />
                 <Route path="tools/listing-optimizer" element={<ListingOptimizerPage />} />

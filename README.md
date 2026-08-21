@@ -30,9 +30,10 @@
 - Log de atividade automático em toda ação relevante (`activity_logs`).
 
 ### Frontend (SPA React 19 + React Router v7)
-Todas as 20 páginas da especificação estão implementadas e navegáveis:
+Todas as 20 páginas da especificação estão implementadas e navegáveis, mais a página de Projetos:
 - Landing, Login/Signup, Onboarding
 - Dashboard
+- **Projetos** (CRUD completo: criar/editar/arquivar/excluir, organiza produtos e análises por loja/linha)
 - Gerador de Título, Gerador de Descrição, Otimizador de Anúncio
 - Pesquisa de Palavras-chave, Tendências, Pesquisa de Produtos, Análise de Concorrência, Score de Oportunidade
 - Calculadora de Lucro
@@ -77,6 +78,11 @@ Os endpoints que dependem do provedor de IA (`POST /api/ai/title`, `/api/ai/desc
 | POST | `/api/opportunities/analyze` | Score de oportunidade |
 | GET | `/api/history?type=` | Histórico de ações |
 | DELETE | `/api/history/:type/:id` | Excluir item do histórico |
+| GET | `/api/projects` | Listar projetos |
+| POST | `/api/projects` | Criar projeto |
+| GET | `/api/projects/:id` | Detalhe do projeto |
+| PUT | `/api/projects/:id` | Atualizar projeto (nome/descrição/status) |
+| DELETE | `/api/projects/:id` | Excluir projeto |
 | POST | `/api/ai/title` | Gerar títulos (⚠️ bloqueado — token IA) |
 | POST | `/api/ai/description` | Gerar descrição (⚠️ bloqueado — token IA) |
 | POST | `/api/ai/analyze-listing` | Otimizar anúncio (⚠️ bloqueado — token IA) |
@@ -125,7 +131,7 @@ Os endpoints que dependem do provedor de IA (`POST /api/ai/title`, `/api/ai/desc
 
 ## Próximos passos recomendados
 
-1. Renovar o token da proxy de LLM (aba "API Keys" → gerar → "Inject") e validar os 4 endpoints de IA end-to-end.
-2. Verificação manual das 20 páginas no navegador (renderização React, sem erros de console).
-3. Criar a página de frontend para o sistema de Projetos (`/api/projects` já existe no backend).
+1. Renovar o token da proxy de LLM (aba "API Keys" → gerar → "Inject") e validar os 4 endpoints de IA end-to-end. **Status em 2026-08-21: token rotacionado pelo usuário, mas ainda inválido no proxy — testado via curl direto, bypass total do app.**
+2. Verificação manual das páginas no navegador (renderização React, sem erros de console) — feita via Playwright para landing/login/signup/projects, sem erros reais.
+3. ~~Criar a página de frontend para o sistema de Projetos~~ ✅ Concluído (`ProjectsPage.tsx`, CRUD completo testado end-to-end).
 4. Escolher e executar o caminho de deploy em produção (Cloudflare via conta própria do usuário ou hospedagem gerenciada Genspark).
