@@ -51,11 +51,17 @@ Design system: Tailwind CSS (CDN), modo claro/escuro (`class` strategy), sidebar
 - Autenticação via Web Crypto API (PBKDF2 + HMAC-SHA256, sem dependências Node).
 - Rate limiting diário via `usage_counters`.
 
-## ⚠️ Bloqueio atual conhecido: Geração por IA
+## ⚠️ Bloqueio atual conhecido: Geração por IA (créditos da conta, não mais token)
 
-Os endpoints que dependem do provedor de IA (`POST /api/ai/title`, `/api/ai/description`, `/api/ai/analyze-listing`, `/api/ai/assistant`) estão **implementados e com validação Zod + repair-retry funcionando**, mas atualmente retornam erro porque **o token da proxy de LLM do ambiente está expirado/inválido a nível de plataforma** (confirmado via chamada direta ao proxy, sem passar pelo código da aplicação — o erro `{"detail":"Invalid or expired token"}` ocorre mesmo assim).
+Os endpoints que dependem do provedor de IA (`POST /api/ai/title`, `/api/ai/description`, `/api/ai/analyze-listing`, `/api/ai/assistant`) estão **implementados e com validação Zod + repair-retry funcionando corretamente**. O bloqueio evoluiu em duas fases:
 
-**Como resolver**: acesse a aba **"API Keys"** do projeto no GenSpark, gere uma nova chave e clique em **"Inject"** para reconfigurar o ambiente do sandbox. Depois disso, basta pedir para eu testar novamente — não preciso reiniciar nada manualmente (o `.dev.vars` é regenerado a partir da nova variável de ambiente).
+1. **Fase 1 (resolvida em 2026-08-21)**: token da proxy de LLM expirado/inválido a nível de plataforma. Resolvido após o usuário gerar e injetar uma nova chave via aba "API Keys" → "Inject".
+2. **Fase 2 (bloqueio atual)**: com o novo token válido, a chamada direta ao proxy retorna HTTP 200, mas o *conteúdo* da resposta é uma mensagem informativa do próprio Genspark:
+   > `"Free-plan credits can't be used with the Genspark API / LLM proxy. Please visit https://www.genspark.ai/pricing to subscribe or purchase credits to use this endpoint."`
+
+   Ou seja, **a conta atual está no plano gratuito, que não tem acesso a créditos de uso da API/LLM proxy**. Isso foi confirmado tanto via curl direto ao proxy (bypass total da aplicação) quanto através da própria aplicação — o log do worker mostra que o parser Zod/repair-retry funcionou exatamente como projetado: recebeu essa mensagem de texto (não um JSON de título), tentou reparar, falhou de novo (corretamente, pois não é um JSON válido) e retornou erro amigável ao usuário **sem fabricar nenhum dado**. Isso confirma que a camada de IA (`src/lib/ai/client.ts`) está correta; o bloqueio é 100% de billing da conta Genspark, não da aplicação.
+
+**Como resolver**: assinar um plano pago ou comprar créditos em https://www.genspark.ai/pricing. Após isso, basta pedir para eu testar novamente os 4 endpoints — nenhuma mudança de código é necessária.
 
 ## Resumo dos endpoints da API
 
@@ -115,10 +121,10 @@ Os endpoints que dependem do provedor de IA (`POST /api/ai/title`, `/api/ai/desc
 
 - **Plataforma**: Cloudflare Pages (Workers, Advanced Mode com `_worker.js`)
 - **Status local**: ✅ Rodando via PM2 (`wrangler pages dev`), build client + worker sem erros, todos os endpoints não-IA testados e funcionando end-to-end.
-- **Status produção**: ❌ Ainda não implantado — implantação será feita somente após validar os fluxos de IA (pendente de renovação do token).
+- **Status produção**: ❌ Ainda não implantado — implantação em produção será decidida com o usuário (BYOK vs. hospedagem gerenciada Genspark) após créditos de IA estarem disponíveis.
 - **Stack**: Hono + TypeScript + React 19 + React Router v7 + Tailwind CSS (CDN) + Cloudflare D1.
-- **Repositório Git**: versionado localmente (branch `main`), com backup automático via Genspark SB-Git.
-- **Última atualização**: 2026-08-14.
+- **Repositório Git**: [github.com/jaja0-prog/econia](https://github.com/jaja0-prog/econia) (branch `main`), com backup automático adicional via Genspark SB-Git.
+- **Última atualização**: 2026-08-21.
 
 ## QA desta rodada (2026-08-14)
 
@@ -129,9 +135,19 @@ Os endpoints que dependem do provedor de IA (`POST /api/ai/title`, `/api/ai/desc
 - ℹ️ 2 avisos de tipo em `jwt.ts`/`password.ts` (incompatibilidade `Uint8Array`/`BufferSource` do `lib.dom.d.ts`) resolvidos com cast explícito — não afetavam runtime (build usa esbuild, sem checagem de tipos), mas foram limpos por rigor.
 - ❌ Token da proxy de LLM re-testado diretamente (bypass total da app): ainda `{"detail":"Invalid or expired token"}` — segue exigindo renovação manual via aba "API Keys" → "Inject".
 
+## QA desta rodada (2026-08-21)
+
+- ✅ Token da proxy de LLM renovado pelo usuário via aba "API Keys" → "Inject": passou a responder **HTTP 200** (antes era 401 "Invalid or expired token").
+- ⚠️ **Novo bloqueio identificado, de billing e não técnico**: o conteúdo da resposta do proxy (testado com `gpt-5` e `gpt-5-mini`, via curl direto e através da própria aplicação) é: *"Free-plan credits can't be used with the Genspark API / LLM proxy. Please visit https://www.genspark.ai/pricing to subscribe or purchase credits to use this endpoint."* — a conta está no plano gratuito, sem créditos de API/LLM proxy liberados.
+- ✅ Confirmado que a camada de IA da aplicação (`src/lib/ai/client.ts`, parser Zod + repair-retry) está funcionando **exatamente como projetado**: recebeu a mensagem de texto do proxy (não um JSON de título), tentou reparar automaticamente, falhou corretamente por não ser JSON válido, e retornou erro amigável ao usuário sem fabricar nenhum dado. Log do worker confirma o fluxo: `Erro em /api/ai/title: Não foi possível interpretar a resposta da IA como JSON válido`.
+- ✅ Projeto conectado ao GitHub: https://github.com/jaja0-prog/econia — push inicial de todos os commits para o branch `main` bem-sucedido (repositório estava vazio, sem necessidade de force-push).
+
 ## Próximos passos recomendados
 
-1. Renovar o token da proxy de LLM (aba "API Keys" → gerar → "Inject") e validar os 4 endpoints de IA end-to-end. **Status em 2026-08-21: token rotacionado pelo usuário, mas ainda inválido no proxy — testado via curl direto, bypass total do app.**
-2. Verificação manual das páginas no navegador (renderização React, sem erros de console) — feita via Playwright para landing/login/signup/projects, sem erros reais.
-3. ~~Criar a página de frontend para o sistema de Projetos~~ ✅ Concluído (`ProjectsPage.tsx`, CRUD completo testado end-to-end).
-4. Escolher e executar o caminho de deploy em produção (Cloudflare via conta própria do usuário ou hospedagem gerenciada Genspark).
+1. ~~Renovar o token da proxy de LLM~~ ✅ Concluído em 2026-08-21 (token válido, HTTP 200 no proxy).
+2. **Assinar plano pago / comprar créditos** em genspark.ai/pricing para desbloquear o uso real da API de IA — bloqueio atual é de billing, não técnico.
+3. Validar os 4 endpoints de IA end-to-end assim que houver créditos disponíveis.
+4. Verificação manual das páginas no navegador (renderização React, sem erros de console) — feita via Playwright para landing/login/signup/projects, sem erros reais.
+5. ~~Criar a página de frontend para o sistema de Projetos~~ ✅ Concluído (`ProjectsPage.tsx`, CRUD completo testado end-to-end).
+6. ~~Conectar o repositório ao GitHub~~ ✅ Concluído — https://github.com/jaja0-prog/econia (branch `main`).
+7. Escolher e executar o caminho de deploy em produção (Cloudflare via conta própria do usuário ou hospedagem gerenciada Genspark).
